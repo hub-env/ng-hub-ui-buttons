@@ -39,6 +39,15 @@ export type HubRowAction = HubRowButtonAction | HubRowMenuAction;
 
 export interface HubActionsCellConfig {
 	actions: ReadonlyArray<HubRowAction>;
+	/**
+	 * The host is narrow and asks for every action behind one ⋮ trigger. Buttons become entries of
+	 * its menu, and each menu becomes a group of entries after a divider.
+	 */
+	collapsed?: boolean;
+	/** Accessible name and tooltip of that trigger, already translated. Defaults to «More actions». */
+	moreLabel?: string;
+	/** Where the folded menu opens. Defaults to `bottom-end`; a trigger at the start of a bar asks for `bottom-start`. */
+	placement?: HubRowMenuPlacement;
 }
 
 /** Live handle to the actions created by {@link hubActionsAdapter}. */

@@ -1,5 +1,11 @@
 # ng-hub-ui-buttons Changelog
 
+## [22.19.0] - 2026-12-21
+
+### Added
+
+- **`hub-actions-cell` can fold a row's actions behind one ⋮ trigger.** When the host's description carries `collapsed: true`, the cell draws a single button with the three dots and a menu: loose buttons become its entries, in their order, and each menu becomes a group after a divider. An entry takes the action's label, or its tooltip when it has none, and `color="danger"` keeps its colour. `moreLabel` names the trigger (default «More actions»), and the optional `placement` says where its menu opens (default `bottom-end`; the paginable table asks for `bottom-start` on its batch bar so the menu stays clear of whatever sits at the start edge). Without `collapsed`, the cell draws every action as before. `ng-hub-ui-paginable` sends it on narrow tables.
+
 ## [22.18.1] - 2026-11-20
 
 ### Fixed
