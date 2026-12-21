@@ -24,6 +24,11 @@
 @mixin hub-fab-color($type) {
 	.hub-fab-#{$type} {
 		background: var(--hub-sys-color-#{$type}-default, var(--hub-sys-color-#{$type}));
-		color: var(--hub-sys-color-#{$type}-on-default, #fff);
+		// Without an explicit `-on-default` the label flips with the fill, the same rule
+		// hubButton uses, so a warning FAB or a light theme accent stays readable.
+		color: var(
+			--hub-sys-color-#{$type}-on-default,
+			oklch(from var(--hub-sys-color-#{$type}-default, var(--hub-sys-color-#{$type})) clamp(0, (0.62 - l) * 1000, 1) 0 h)
+		);
 	}
 }

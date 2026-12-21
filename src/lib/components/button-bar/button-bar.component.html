@@ -58,7 +58,7 @@
 			<hub-dropdown-item
 				[color]="entry.button.color() === 'danger' ? 'danger' : 'default'"
 				[icon]="iconOf(entry)"
-				[disabled]="entry.button.disabled() || entry.button.loading()"
+				[disabled]="entry.button.disabled() || entry.button.loading() || entry.button.holdToConfirm()"
 				(itemClick)="activate(entry)"
 			>
 				{{ labelOf(entry) }}

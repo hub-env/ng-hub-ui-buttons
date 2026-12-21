@@ -118,13 +118,20 @@ export class MyComponent {}
 
 Un único componente con selector dual — úsalo como **elemento** o como **atributo** sobre un host nativo. Ambas formas comparten los mismos inputs y renderizan el spinner de carga.
 
-| Input      | Tipo                                                                                                                                                                                                               | Por defecto | Descripción                                                                                                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variant`  | `solid \| outline \| soft \| ghost \| link`                                                                                                                                                                        | `solid`     | Estilo visual                                                                                                                                                 |
-| `color`    | `HubSemanticColor` — los nueve integrados (`primary \| secondary \| success \| danger \| warning \| info \| neutral \| light \| dark`) **o cualquier acento personalizado** registrado con `hub-btn-color-rules()` | `primary`   | Color semántico (conjunto abierto)                                                                                                                            |
-| `size`     | `sm \| md \| lg \| xl`                                                                                                                                                                                             | `md`        | Escala de tamaño                                                                                                                                              |
-| `loading`  | `boolean`                                                                                                                                                                                                          | `false`     | Muestra el spinner y marca el botón **ocupado + deshabilitado** — no enfocable, inerte a puntero/teclado, refleja `aria-busy="true"` y el atributo `disabled` |
-| `disabled` | `boolean`                                                                                                                                                                                                          | `false`     | Desactiva el botón y añade el atributo `disabled`                                                                                                             |
+| Input           | Tipo                                                                                                                                                                                                               | Por defecto         | Descripción                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`       | `solid \| outline \| soft \| ghost \| link`                                                                                                                                                                        | `solid`             | Estilo visual                                                                                                                                                 |
+| `color`         | `HubSemanticColor` — los nueve integrados (`primary \| secondary \| success \| danger \| warning \| info \| neutral \| light \| dark`) **o cualquier acento personalizado** registrado con `hub-btn-color-rules()` | `primary`           | Color semántico (conjunto abierto)                                                                                                                            |
+| `size`          | `sm \| md \| lg \| xl`                                                                                                                                                                                             | `md`                | Escala de tamaño                                                                                                                                              |
+| `loading`       | `boolean`                                                                                                                                                                                                          | `false`             | Muestra el spinner y marca el botón **ocupado + deshabilitado** — no enfocable, inerte a puntero/teclado, refleja `aria-busy="true"` y el atributo `disabled` |
+| `disabled`      | `boolean`                                                                                                                                                                                                          | `false`             | Desactiva el botón y añade el atributo `disabled`                                                                                                             |
+| `holdToConfirm` | `boolean`                                                                                                                                                                                                          | `false`             | Convierte el botón en uno de pulsación mantenida; mientras está activo el `click` normal nunca se dispara                                                     |
+| `holdDuration`  | `number`                                                                                                                                                                                                           | `1500`              | Milisegundos que hay que mantener el botón antes de que se emita `holdConfirmed`                                                                              |
+| `holdLabel`     | `string`                                                                                                                                                                                                           | `'Hold to confirm'` | Instrucción anunciada como descripción del botón mientras `holdToConfirm` está activo; pasa el texto traducido                                                |
+
+| Output          | Tipo   | Descripción                                                      |
+| --------------- | ------ | ---------------------------------------------------------------- |
+| `holdConfirmed` | `void` | Se emite una vez cuando la pulsación dura todo el `holdDuration` |
 
 ```html
 <!-- Forma elemento -->
@@ -156,6 +163,23 @@ hub-button,
 	--hub-button-spinner-duration: 1s;
 }
 ```
+
+#### Mantener para confirmar
+
+```html
+<button
+	hubButton
+	color="danger"
+	variant="outline"
+	holdToConfirm
+	holdLabel="Mantén pulsado para borrar"
+	(holdConfirmed)="remove()"
+>
+	Borrar
+</button>
+```
+
+Para acciones que no deben ocurrir por accidente, como borrar. El botón se rellena mientras se pulsa y `holdConfirmed` se emite solo cuando la pulsación dura todo el `holdDuration`; un clic simple no hace nada, y soltar, salir del botón o perder el foco antes cancela y vacía el relleno. Funciona con ratón, táctil y teclado (mantener Espacio o Enter). `holdLabel` se lee como descripción del botón, y el progreso se anuncia una vez por cuarto, no en cada fotograma. Con `prefers-reduced-motion` el relleno no se anima, pero la espera se mantiene. Se personaliza con `--hub-button-hold-fill` (por defecto `currentColor`) y `--hub-button-hold-fill-opacity` (por defecto `0.3`). Dentro de un `hub-button-bar` un botón de este tipo no se puede mantener desde el menú `⋮`, así que su entrada aparece deshabilitada.
 
 ### `HubFabComponent` — `<hub-fab>`
 
@@ -338,11 +362,15 @@ Todas las propiedades visuales son CSS custom properties con `:where()` (especif
 --hub-button-spinner-duration: 0.7s;
 --hub-button-spinner: url('data:image/svg+xml,…'); /* el glifo de carga — cámbialo por cualquier SVG */
 --hub-button-disabled-opacity: var(--hub-sys-opacity-disabled, 0.65);
+--hub-button-hold-fill: currentColor;
+--hub-button-hold-fill-opacity: 0.3;
 
 /* Borde del botón de contorno — el acento llevado a una ventana de luminosidad para que el borde llegue a 3:1 (WCAG 1.4.11) */
 --hub-btn-border-lightness-min: var(--hub-sys-emphasis-lightness-min, 0);
 --hub-btn-border-lightness-max: max(var(--hub-sys-emphasis-lightness-max, 0.45), 0.62);
---hub-btn-accent-border: oklch(from var(--hub-btn-accent) clamp(var(--hub-btn-border-lightness-min), l, var(--hub-btn-border-lightness-max)) c h);
+--hub-btn-accent-border: oklch(
+	from var(--hub-btn-accent) clamp(var(--hub-btn-border-lightness-min), l, var(--hub-btn-border-lightness-max)) c h
+);
 
 /* Slots de interacción del botón (familias hover / pressed reconfigurables) */
 --hub-btn-hover-bg: var(--hub-btn-accent-subtle);

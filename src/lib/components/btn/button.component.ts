@@ -1,6 +1,37 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, ElementRef, inject, input } from '@angular/core';
+import {
+	booleanAttribute,
+	ChangeDetectionStrategy,
+	Component,
+	DestroyRef,
+	ElementRef,
+	inject,
+	input,
+	output,
+	signal
+} from '@angular/core';
 import { resolveHubAccent } from 'ng-hub-ui-utils';
 import { HubBtnSize, HubBtnVariant, HubSemanticColor } from '../../models/button.types';
+
+let holdAnnouncer: HTMLElement | undefined;
+
+/**
+ * Says the hold's progress to screen readers through one shared, visually hidden live region.
+ * It lives outside the button because a button's children are presentational and a live
+ * region inside it is not reliably read. Server rendering never holds, so `document` is there.
+ */
+function announceHoldProgress(fraction: number): void {
+	if (!holdAnnouncer?.isConnected) {
+		holdAnnouncer = document.createElement('div');
+		holdAnnouncer.setAttribute('role', 'status');
+		holdAnnouncer.setAttribute('aria-live', 'polite');
+		holdAnnouncer.style.cssText =
+			'position:fixed;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+		document.body.appendChild(holdAnnouncer);
+	}
+	holdAnnouncer.textContent = new Intl.NumberFormat(document.documentElement.lang || undefined, { style: 'percent' }).format(
+		fraction
+	);
+}
 
 /**
  * Styled button. Applies `hub-btn` CSS classes computed from signal inputs and
@@ -31,6 +62,10 @@ import { HubBtnSize, HubBtnVariant, HubSemanticColor } from '../../models/button
  * <button hubButton>Next <hub-icon name="arrow-right" /></button>
  * <button hubButton aria-label="Settings"><hub-icon name="gear" /></button>
  * ```
+ *
+ * **Hold to confirm:** `holdToConfirm` turns the button into a press-and-hold control for
+ * dangerous actions such as deleting. The button fills while it is held and `holdConfirmed`
+ * fires only when the hold completes; the ordinary `click` never fires in this mode.
  */
 @Component({
 	selector: 'hub-button, [hubButton]',
@@ -47,7 +82,16 @@ import { HubBtnSize, HubBtnVariant, HubSemanticColor } from '../../models/button
 		'[attr.aria-disabled]': '_ariaDisabled',
 		'[attr.role]': '_role',
 		'[attr.tabindex]': '_tabindex',
-		'(keydown)': '_onKeydown($event)'
+		'[attr.aria-description]': '_holdDescription',
+		'[style.--hub-button-hold-duration]': '_holdDurationVar',
+		'(keydown)': '_onKeydown($event)',
+		'(keyup)': '_onKeyup($event)',
+		'(pointerdown)': '_onPointerdown($event)',
+		'(pointerup)': '_cancelHold()',
+		'(pointerleave)': '_cancelHold()',
+		'(pointercancel)': '_cancelHold()',
+		'(blur)': '_cancelHold()',
+		'(contextmenu)': '_onContextmenu($event)'
 	}
 })
 export class HubButtonComponent {
@@ -86,6 +130,50 @@ export class HubButtonComponent {
 	disabled = input(false, { transform: booleanAttribute });
 
 	/**
+	 * Turns the button into a press-and-hold control: it fills while it is held and
+	 * {@link holdConfirmed} fires when the hold completes. Releasing, leaving the button or
+	 * losing focus before that cancels and empties the fill. The ordinary `click` never fires
+	 * in this mode, so a handler bound to it cannot run the action by accident.
+	 */
+	holdToConfirm = input(false, { transform: booleanAttribute });
+
+	/** Milliseconds the button has to be held before {@link holdConfirmed} fires. */
+	holdDuration = input(1500);
+
+	/**
+	 * Instruction read out by assistive tech while {@link holdToConfirm} is on, as the button's
+	 * description. Pass the translated text; the default is English.
+	 */
+	holdLabel = input('Hold to confirm');
+
+	/** Emits once when a hold lasts the whole {@link holdDuration}. */
+	holdConfirmed = output<void>();
+
+	/** True while a hold is in progress; drives the fill. */
+	protected readonly _holding = signal(false);
+
+	private _holdTimer: ReturnType<typeof setTimeout> | undefined;
+
+	private readonly _host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+	constructor() {
+		// Capture phase on the host itself, so it runs before any `(click)` the consumer bound:
+		// a native button turns Enter and a stray pointer sequence into a click, and in hold mode
+		// the only way to the action is through `holdConfirmed`.
+		this._host.addEventListener(
+			'click',
+			(event) => {
+				if (this.holdToConfirm()) {
+					event.stopImmediatePropagation();
+					event.preventDefault();
+				}
+			},
+			true
+		);
+		inject(DestroyRef).onDestroy(() => this._cancelHold());
+	}
+
+	/**
 	 * True while the button must not respond to interaction — either explicitly
 	 * {@link disabled} or busy {@link loading}. Drives the native `disabled`
 	 * reflection, the tab-order removal and the keyboard-activation guard so both
@@ -104,7 +192,9 @@ export class HubButtonComponent {
 			`hub-btn-${this.color()}`,
 			`hub-btn-${this.size()}`,
 			this.loading() ? 'hub-btn-loading' : '',
-			this.disabled() ? 'hub-btn-disabled' : ''
+			this.disabled() ? 'hub-btn-disabled' : '',
+			this.holdToConfirm() ? 'hub-btn-hold' : '',
+			this._holding() ? 'hub-btn-holding' : ''
 		]
 			.filter(Boolean)
 			.join(' ');
@@ -163,6 +253,81 @@ export class HubButtonComponent {
 		return this._isInert ? -1 : 0;
 	}
 
+	/** Description announced with the button while it asks for a hold. */
+	protected get _holdDescription(): string | null {
+		return this.holdToConfirm() ? this.holdLabel() : null;
+	}
+
+	/** Duration handed to the stylesheet, so the fill and the wait share one number. */
+	protected get _holdDurationVar(): string | null {
+		return this.holdToConfirm() ? `${this.holdDuration()}ms` : null;
+	}
+
+	/** Starts a hold from the primary pointer button, mouse or touch. */
+	protected _onPointerdown(event: PointerEvent): void {
+		if (event.button === 0) {
+			this._startHold();
+		}
+	}
+
+	/** A long press on touch opens the context menu, which would cancel the hold half way. */
+	protected _onContextmenu(event: Event): void {
+		if (this.holdToConfirm()) {
+			event.preventDefault();
+		}
+	}
+
+	/** Releasing Enter or Space before the end cancels, and keeps the browser from turning the release into a click. */
+	protected _onKeyup(event: KeyboardEvent): void {
+		if (this.holdToConfirm() && this._isHoldKey(event)) {
+			event.preventDefault();
+			this._cancelHold();
+		}
+	}
+
+	private _isHoldKey(event: KeyboardEvent): boolean {
+		return event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar';
+	}
+
+	/**
+	 * Fills for {@link holdDuration} in four steps. The wait is a timer, not the CSS animation,
+	 * so it holds under `prefers-reduced-motion`, where the fill is not animated. Each quarter is
+	 * announced once to screen readers instead of every frame.
+	 */
+	private _startHold(): void {
+		if (!this.holdToConfirm() || this._isInert || this._holding()) {
+			return;
+		}
+
+		this._holding.set(true);
+		const step = (done: number): void => {
+			this._holdTimer = setTimeout(() => {
+				if (done < 4) {
+					announceHoldProgress(done / 4);
+					step(done + 1);
+				} else {
+					this._cancelHold();
+					if (!this._isInert) {
+						this.holdConfirmed.emit();
+					}
+				}
+			}, this.holdDuration() / 4);
+		};
+		step(1);
+	}
+
+	/** Stops the wait and empties the fill; a no-op when nothing is being held. */
+	protected _cancelHold(): void {
+		if (this._holdTimer === undefined) {
+			return;
+		}
+		clearTimeout(this._holdTimer);
+		this._holdTimer = undefined;
+		this._holding.set(false);
+		// Emptied so the same quarter is announced again on the next hold.
+		holdAnnouncer?.replaceChildren();
+	}
+
 	/**
 	 * Emulates native button keyboard activation for the element form: Enter or Space
 	 * triggers a click. Space additionally calls `preventDefault()` to stop the page from
@@ -171,6 +336,15 @@ export class HubButtonComponent {
 	 * @param event The originating keyboard event.
 	 */
 	protected _onKeydown(event: KeyboardEvent): void {
+		if (this.holdToConfirm() && this._isHoldKey(event)) {
+			// A held key repeats keydown; only the first one starts the hold.
+			event.preventDefault();
+			if (!event.repeat) {
+				this._startHold();
+			}
+			return;
+		}
+
 		if (!this._isElementForm || this._isInert) {
 			return;
 		}

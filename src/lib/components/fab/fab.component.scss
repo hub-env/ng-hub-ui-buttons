@@ -39,7 +39,7 @@
 	// rules below override this for the nine canonical colours; a custom / literal
 	// colour has no such rule, so it paints through this slot instead.
 	background: var(--hub-fab-accent);
-	color: var(--hub-ref-color-white, #ffffff);
+	color: oklch(from var(--hub-fab-accent) clamp(0, (0.62 - l) * 1000, 1) 0 h);
 	font-size: 1.4rem;
 
 	&:hover {

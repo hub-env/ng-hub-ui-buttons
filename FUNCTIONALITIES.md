@@ -21,6 +21,7 @@ The package ships four families: the in-flow button (`hub-button` / `[hubButton]
 | **Sizing**        | Size scale (`sm` / `md` / `lg` / `xl`)                                                   |       ❌        |
 | **State**         | `loading` — spinner plus `aria-busy`, native `disabled`, out of the tab order            |       ✅        |
 |                   | Swappable spinner glyph (`--hub-button-spinner`)                                         |       ✅        |
+|                   | `holdToConfirm` — press and hold fills the button, `holdConfirmed` fires at the end      |       ✅        |
 |                   | `disabled`                                                                               |       ❌        |
 |                   | Bare boolean attribute spelling (`<button hubButton disabled>`)                          |       ❌        |
 | **Content**       | Projected icon before or after the label (no `icon` input by design)                     |       ❌        |

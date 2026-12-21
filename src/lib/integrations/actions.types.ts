@@ -27,6 +27,14 @@ export interface HubRowActionItem {
 
 export interface HubRowButtonAction extends HubRowActionItem {
 	kind: 'button';
+	/**
+	 * Asks for a press and hold before `onSelect` runs, for actions such as deleting. Only the
+	 * button drawn in the row holds; once the actions fold behind the ⋮ trigger, the entry runs
+	 * on a plain click.
+	 */
+	holdToConfirm?: boolean;
+	/** Instruction announced with a hold-to-confirm button, already translated. */
+	holdLabel?: string;
 }
 
 export interface HubRowMenuAction extends Omit<HubRowActionItem, 'onSelect'> {

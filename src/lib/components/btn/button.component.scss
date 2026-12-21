@@ -28,6 +28,10 @@
 	// spinner (a custom brand loader, a set of dots, an icon-font glyph, …).
 	--hub-button-spinner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' d='M12 3a9 9 0 1 0 9 9'/%3E%3C/svg%3E");
 	--hub-button-disabled-opacity: var(--hub-sys-opacity-disabled, 0.65);
+	// Hold to confirm: the fill reads the label's own colour, so it tints every appearance
+	// the same way (a white wash on a solid fill, an accent wash on an outline).
+	--hub-button-hold-fill: currentColor;
+	--hub-button-hold-fill-opacity: 0.3;
 
 	// ── Local accent slot + runtime-derived role family ───────────────────
 	// `--hub-btn-accent` is the single per-component input. Every visual role
@@ -138,6 +142,50 @@
 	--hub-button-padding-x: var(--hub-ref-space-4, 1.5rem);
 	--hub-button-padding-y: var(--hub-ref-space-3, 1rem);
 	--hub-button-font-size: var(--hub-ref-font-size-lg, 1.25rem);
+}
+
+// ── Hold to confirm ───────────────────────────────────────────────────────
+// The fill is a layer behind the content that grows from the inline start edge, so it follows
+// RTL on its own. `isolation` keeps the layer above the button's background and below its label.
+:host(.hub-btn-hold) {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	-webkit-touch-callout: none;
+}
+
+:host(.hub-btn-hold)::before {
+	content: '';
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 0;
+	inline-size: 0;
+	z-index: -1;
+	background-color: var(--hub-button-hold-fill);
+	opacity: var(--hub-button-hold-fill-opacity);
+	pointer-events: none;
+}
+
+:host(.hub-btn-holding)::before {
+	animation: hub-btn-hold-fill var(--hub-button-hold-duration, 1.5s) linear forwards;
+}
+
+// The wait still applies, but the fill does not move: it shows the pressed state at once.
+@media (prefers-reduced-motion: reduce) {
+	:host(.hub-btn-holding)::before {
+		animation: none;
+		inline-size: 100%;
+	}
+}
+
+@keyframes hub-btn-hold-fill {
+	from {
+		inline-size: 0;
+	}
+
+	to {
+		inline-size: 100%;
+	}
 }
 
 // ── Spinner (child element — Angular scopes this correctly) ───────────────

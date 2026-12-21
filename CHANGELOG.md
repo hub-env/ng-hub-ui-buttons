@@ -1,5 +1,17 @@
 # ng-hub-ui-buttons Changelog
 
+## [22.20.0] - 2026-12-21
+
+### Added
+
+- **Hold to confirm on `hubButton` / `hub-button`.** `holdToConfirm` turns the button into a press-and-hold control for dangerous actions such as deleting. While it is pressed the button fills from the inline start edge, and the new `holdConfirmed` output fires only when the hold lasts the whole `holdDuration` (default `1500` ms). The ordinary `click` never fires in this mode, so a `(click)` handler cannot run the action by accident. Releasing, leaving the button or losing focus early cancels and empties the fill. It works with the mouse, touch and the keyboard (hold Space or Enter; key repeat is ignored). `holdLabel` (default `'Hold to confirm'`) is announced as the button's description, and the progress is read out once per quarter through a shared live region, not every frame. Under `prefers-reduced-motion` the fill does not animate but the wait still applies. Tokens `--hub-button-hold-fill` and `--hub-button-hold-fill-opacity`.
+- **`hub-actions-cell` actions can ask for a hold.** A button action with `holdToConfirm: true` (and an optional translated `holdLabel`) runs `onSelect` only when the hold completes. Once the actions fold behind the ⋮ trigger, the entry runs on a plain click.
+
+### Fixed
+
+- **`hub-fab` labels follow their fill.** The FAB painted its icon white on every colour, so a warning FAB or a light accent was hard to read. Without a `--hub-sys-color-<type>-on-default` the label now flips between black and white with the fill, the same rule `hubButton` uses. A custom colour through `--hub-fab-accent` gets the same treatment.
+- **A folded icon-only button has a name in the `hub-button-bar` menu.** The entry took only the button's text, so a button with an icon and an `aria-label` showed up in the menu without a label. It now falls back to the `aria-label`, then to the `hubTooltip`, and leaves icon glyph text (a ligature name such as `history`) out of the label. The entry's icon drops the `hub-icon__glyph` class `<hub-icon>` adds. A hold-to-confirm button cannot be held from a menu, so its entry is drawn disabled.
+
 ## [22.19.0] - 2026-12-21
 
 ### Added

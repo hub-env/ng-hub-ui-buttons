@@ -6,7 +6,7 @@ import { HubDropdownItemComponent } from '../components/dropdown-item/dropdown-i
 import { HubDropdownPanelComponent } from '../components/dropdown-panel/dropdown-panel.component';
 import { HubDropdownDirective } from '../directives/dropdown.directive';
 import { HubBtnVariant } from '../models/button.types';
-import { HubActionsCellConfig, HubRowAction, HubRowActionItem, HubRowMenuAction } from './actions.types';
+import { HubActionsCellConfig, HubRowAction, HubRowActionItem, HubRowButtonAction, HubRowMenuAction } from './actions.types';
 
 /** The appearances this library draws; anything else falls back to `soft`. */
 const KNOWN_VARIANTS: ReadonlyArray<HubBtnVariant> = ['solid', 'outline', 'soft', 'ghost', 'link'];
@@ -115,6 +115,9 @@ const KNOWN_VARIANTS: ReadonlyArray<HubBtnVariant> = ['solid', 'outline', 'soft'
 						[disabled]="action.disabled"
 						[attr.title]="action.tooltip ?? null"
 						[attr.aria-label]="action.tooltip ?? action.label ?? null"
+						[holdToConfirm]="!!holdOf(action)"
+						[holdLabel]="holdOf(action)?.holdLabel ?? 'Hold to confirm'"
+						(holdConfirmed)="onHold(action)"
 						(click)="onSelect(action, $event)"
 					>
 						@if (action.icon) {
@@ -191,6 +194,11 @@ export class HubActionsCellComponent {
 		return action.kind === 'menu' ? action : null;
 	}
 
+	/** The action when it asks for a hold, for the template's bindings; `null` otherwise. */
+	protected holdOf(action: HubRowAction): HubRowButtonAction | null {
+		return action.kind === 'button' && action.holdToConfirm ? action : null;
+	}
+
 	/**
 	 * Narrows the host's open vocabulary onto this library's closed one.
 	 *
@@ -218,5 +226,12 @@ export class HubActionsCellComponent {
 			return;
 		}
 		action.onSelect();
+	}
+
+	/** Runs an action whose hold completed. No click is involved, so there is nothing to keep from the row. */
+	protected onHold(action: HubRowAction): void {
+		if (action.kind === 'button' && !action.disabled) {
+			action.onSelect();
+		}
 	}
 }

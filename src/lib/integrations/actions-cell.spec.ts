@@ -95,4 +95,36 @@ describe('actions cell inside a clickable row', () => {
 		expect(firstButton()).toBeTruthy();
 		expect(firstButton().disabled).toBe(true);
 	});
+
+	it('runs a hold-to-confirm action only when the hold completes, never from a click or the row', () => {
+		vi.useFakeTimers();
+		try {
+			let ran = 0;
+			fixture.componentInstance.config.set({
+				actions: [
+					{
+						kind: 'button',
+						icon: 'i-trash',
+						color: 'danger',
+						disabled: false,
+						holdToConfirm: true,
+						onSelect: () => ran++
+					}
+				]
+			});
+			fixture.detectChanges();
+			const button = firstButton();
+
+			button.click();
+			expect(ran).toBe(0);
+
+			button.dispatchEvent(new MouseEvent('pointerdown', { button: 0, bubbles: true }));
+			vi.advanceTimersByTime(1500);
+
+			expect(ran).toBe(1);
+			expect(fixture.componentInstance.rowClicks()).toBe(0);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });

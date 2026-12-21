@@ -113,6 +113,8 @@ export class HubButtonBarComponent {
 
 	private readonly buttonRefs = contentChildren(HubButtonComponent);
 	private readonly buttonEls = contentChildren(HubButtonComponent, { read: ElementRef });
+	private readonly tooltipRefs = contentChildren(HubTooltipDirective);
+	private readonly tooltipEls = contentChildren(HubTooltipDirective, { read: ElementRef });
 	private readonly optionsDef = contentChild(HubButtonBarOptionsDirective);
 	private readonly menuDef = contentChild(HubButtonBarMenuDirective);
 
@@ -180,14 +182,32 @@ export class HubButtonBarComponent {
 		});
 	}
 
-	/** Text of a folded button for its menu entry, read when the menu opens so it is current. */
+	/**
+	 * Text of a folded button for its menu entry, read when the menu opens so it is current.
+	 * An icon-only button has no text of its own, so the entry falls back to what names it for
+	 * assistive tech (`aria-label`) and then to its tooltip. Icons are left out of the visible
+	 * text because a ligature icon font keeps its glyph name as text ("history").
+	 */
 	protected labelOf(entry: BarButton): string {
-		return (entry.el.textContent ?? '').trim();
+		const clone = entry.el.cloneNode(true) as HTMLElement;
+		clone.querySelectorAll('hub-icon, i, svg').forEach((icon) => icon.remove());
+		const text = (clone.textContent ?? '').trim();
+		if (text) {
+			return text;
+		}
+		const tooltip = this.tooltipEls().findIndex((ref) => ref.nativeElement === entry.el);
+		return (entry.el.getAttribute('aria-label') ?? '').trim() || (this.tooltipRefs()[tooltip]?.text() ?? '').trim();
 	}
 
-	/** Icon class of a folded button: the first `<i>` it holds, the way `hub-dropdown-item` takes icons. */
+	/**
+	 * Icon class of a folded button, the way `hub-dropdown-item` takes icons. A `<hub-icon>` of a
+	 * class-based pack draws its glyph as an `<i>` with the pack's classes, so both forms resolve
+	 * to the first `<i>`; the icon component's own glyph class is dropped, the item brings its own.
+	 * Packs drawn as SVG or image have no class to hand over and show no icon in the menu.
+	 */
 	protected iconOf(entry: BarButton): string | undefined {
-		return entry.el.querySelector('i')?.className || undefined;
+		const glyph = entry.el.querySelector('i');
+		return glyph?.className.replace('hub-icon__glyph', '').trim() || undefined;
 	}
 
 	/** A menu entry stands in for its button: the button's own click runs its handler or follows its link. */

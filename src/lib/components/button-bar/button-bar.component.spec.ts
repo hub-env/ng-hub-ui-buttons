@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router, RouterLink, provideRouter } from '@angular/router';
+import { HubTooltipDirective } from 'ng-hub-ui-utils';
 import { HubButtonComponent } from '../btn/button.component';
 import { HubDropdownItemComponent } from '../dropdown-item/dropdown-item.component';
 import { HubButtonBarComponent, HubButtonBarMenuDirective, HubButtonBarOptionsDirective } from './button-bar.component';
@@ -63,6 +64,35 @@ class HostComponent {
 	`
 })
 class NoMainHostComponent {}
+
+@Component({
+	standalone: true,
+	imports: [HubButtonBarComponent, HubButtonComponent, HubTooltipDirective],
+	template: `
+		<hub-button-bar>
+			<button hubButton>Main</button>
+			<button hubButton variant="outline" aria-label="History">
+				<span class="hub-icon"><i class="hub-icon__glyph ph ph-clock" aria-hidden="true">clock</i></span>
+			</button>
+			<button hubButton variant="outline" hubTooltip="Print"><i class="ph ph-printer"></i></button>
+			<button hubButton variant="outline" aria-label="Archive" hubTooltip="Tooltip loses"></button>
+			<button hubButton variant="outline">Plain <i class="ph ph-star">star</i></button>
+		</hub-button-bar>
+	`
+})
+class IconOnlyHostComponent {}
+
+@Component({
+	standalone: true,
+	imports: [HubButtonBarComponent, HubButtonComponent],
+	template: `
+		<hub-button-bar>
+			<button hubButton>Main</button>
+			<button hubButton variant="outline" color="danger" holdToConfirm>Delete</button>
+		</hub-button-bar>
+	`
+})
+class HoldHostComponent {}
 
 describe('HubButtonBarComponent', () => {
 	beforeEach(async () => {
@@ -175,6 +205,26 @@ describe('HubButtonBarComponent', () => {
 
 			expect(entry('Export').querySelector('i')?.className).toContain('bi-download');
 			expect(entry('Delete').className).toContain('danger');
+		});
+
+		it('names an icon-only button by its aria-label, then by its tooltip, and keeps its icon', async () => {
+			const { fixture, root, fold } = mount(IconOnlyHostComponent);
+			fold();
+			const items = await open(fixture, more(root)!);
+
+			expect(texts(items)).toEqual(['History', 'Print', 'Archive', 'Plain']);
+			expect(items[0].querySelector('i')?.className).toBe('ph ph-clock');
+			expect(items[1].querySelector('i')?.className).toBe('ph ph-printer');
+			expect(items[2].querySelector('i')).toBeNull();
+		});
+
+		it('draws a hold-to-confirm button as a refused entry, since a click cannot hold', async () => {
+			const { fixture, root, fold } = mount(HoldHostComponent);
+			fold();
+			const items = await open(fixture, more(root)!);
+
+			expect(texts(items)).toEqual(['Delete']);
+			expect(items[0].querySelector<HTMLButtonElement>('button')!.disabled).toBe(true);
 		});
 
 		it("runs the button's own click handler from its entry", async () => {
