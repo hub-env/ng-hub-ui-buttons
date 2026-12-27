@@ -261,14 +261,29 @@ $hub-btn-types: primary, secondary, success, danger, warning, info, neutral, lig
 }
 
 // ── Appearance rules (accent-agnostic — consume only the local slot) ──────
+// The label of a solid button is fixed by the accent at rest (white under L .62, black over it),
+// so the hovered and pressed fills move away from that label and never towards it. The emphasis
+// ink cannot be used here: it caps every accent at .45, which left black text on a dark yellow
+// at 2.8:1, and on a dark theme it lifts the fill under white text.
+//
+// The `clamp` is 0 under .62 and 1 over it, the same switch `--hub-btn-accent-on` uses: a dark
+// accent takes the first term and a light one the second, whose .6 floor keeps black at 4.5:1.
 :host(.hub-btn-solid) {
+	--hub-btn-solid-hover: oklch(
+		from var(--hub-btn-accent) max(min(l, 0.45), clamp(0, (l - 0.62) * 1000, 1) * max(l - 0.08, 0.6)) c h
+	);
+	--hub-btn-solid-active: oklch(
+		from var(--hub-btn-accent) max(min(l, 0.45) - 0.06, clamp(0, (l - 0.62) * 1000, 1) * max(l - 0.14, 0.6)) c h
+	);
+
 	@include hub-btn-variant-rules(
 		$bg: var(--hub-btn-accent),
 		$color: var(--hub-btn-accent-on),
 		$border: var(--hub-btn-accent),
-		$hover-bg: var(--hub-btn-accent-emphasis),
-		$hover-border: var(--hub-btn-accent-emphasis),
+		$hover-bg: var(--hub-btn-solid-hover),
+		$hover-border: var(--hub-btn-hover-bg),
 		$hover-color: var(--hub-btn-accent-on),
+		$active-bg: var(--hub-btn-solid-active),
 		$active-border: var(--hub-btn-active-bg),
 		$active-color: var(--hub-btn-accent-on)
 	);

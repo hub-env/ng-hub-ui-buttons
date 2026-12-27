@@ -166,6 +166,22 @@ function call(value: string, name: string): string | null {
 }
 
 /**
+ * The two sides of the last top-level `operator` with spaces around it, as CSS writes maths.
+ * The last one, so that `a - b - c` reads from the left.
+ */
+function operands(value: string, operator: string): [string, string] | null {
+	let depth = 0;
+	for (let at = value.length - 1; at > 0; at--) {
+		if (value[at] === ')') depth++;
+		if (value[at] === '(') depth--;
+		if (depth === 0 && value[at] === operator && value[at - 1] === ' ' && value[at + 1] === ' ') {
+			return [value.slice(0, at - 1), value.slice(at + 2)];
+		}
+	}
+	return null;
+}
+
+/**
  * Resolves a value the way a browser would: substituting custom properties, falling back where
  * the cascade has nothing, and evaluating the `min` / `max` / `clamp` a lightness expression is
  * written with. `l` is the source colour's own lightness.
@@ -174,6 +190,19 @@ function resolveNumber(value: string, lightness: number): number {
 	const trimmed = value.trim();
 	if (trimmed === 'l') {
 		return lightness;
+	}
+
+	// Loosest binding first, so a product is resolved before the difference it sits in.
+	const difference = operands(trimmed, '-');
+	if (difference) {
+		return resolveNumber(difference[0], lightness) - resolveNumber(difference[1], lightness);
+	}
+	const product = operands(trimmed, '*');
+	if (product) {
+		return resolveNumber(product[0], lightness) * resolveNumber(product[1], lightness);
+	}
+	if (trimmed.startsWith('(') && trimmed.endsWith(')')) {
+		return resolveNumber(trimmed.slice(1, -1), lightness);
 	}
 
 	const variable = call(trimmed, 'var');
@@ -377,5 +406,38 @@ describe('button label on a dark theme', () => {
 		delete TOKENS['--hub-sys-emphasis-lightness-max'];
 
 		expect(resolveColor('var(--hub-btn-accent-emphasis)', ACCENTS['warning'])).toBe(withLightTheme);
+	});
+});
+
+/**
+ * A solid button keeps its label under the pointer and while pressed. The fill used to become the
+ * emphasis ink, which caps every accent at one lightness: black text on a darkened yellow measured
+ * 2.8:1, and on a dark theme the fill rose under white text.
+ */
+describe('solid button label contrast', () => {
+	const TEXT_CONTRAST = 4.5;
+	const DARK_THEME = {
+		'--hub-sys-emphasis-lightness-min': '0.72',
+		'--hub-sys-emphasis-lightness-max': '1'
+	};
+	/** The shipped accents plus a very light one and two just over the point where the label turns black. */
+	const SAMPLES = { ...ACCENTS, lime: '#daff02', coral: '#ff7a59', pink: '#e83e8c' };
+	const cases = Object.entries(SAMPLES).flatMap(([name, accent]) =>
+		['light', 'dark'].flatMap((theme) => ['hover', 'active'].map((state) => [name, theme, state, accent] as const))
+	);
+
+	afterEach(() => Object.assign(TOKENS, LIGHT_THEME));
+
+	it.each(cases)('keeps the %s label at 4.5:1 on the %s theme (%s)', (_name, theme, state, accent) => {
+		Object.assign(TOKENS, theme === 'dark' ? DARK_THEME : LIGHT_THEME);
+		overlay = declarationsOf(':host(.hub-btn-solid)');
+		try {
+			const fill = resolveColor(`var(--hub-btn-${state}-bg)`, accent);
+			const label = resolveColor(`var(--hub-btn-${state}-color)`, accent);
+
+			expect(contrastRatio(label, fill)!).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+		} finally {
+			overlay = {};
+		}
 	});
 });
