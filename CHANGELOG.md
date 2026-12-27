@@ -1,10 +1,10 @@
 # ng-hub-ui-buttons Changelog
 
-## [Unreleased]
+## [22.20.1] - 2026-12-27
 
 No breaking changes.
 
-### Changed
+### Fixed
 
 - **A solid button keeps its label readable under the pointer and while pressed.** The hovered fill was the emphasis ink, which caps every accent at one lightness, so a light accent (`warning`, `info`, a lime or a coral) put black text on a dark fill at about 3:1, and on a dark theme the fill rose under white text. The fill now moves away from the label, and every shipped accent stays at 4.5:1 or more in both states. Dark accents on a light theme look the same when hovered; the light ones no longer turn olive or brown, and pressed fills are slightly different. `--hub-btn-hover-bg` and `--hub-btn-active-bg` still override it.
 
