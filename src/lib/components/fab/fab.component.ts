@@ -16,6 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { resolveHubAccent } from 'ng-hub-ui-utils';
 import { fromEvent } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
+import { HUB_BUTTONS_CONFIG } from '../../buttons-config';
 import { HubFabPosition, HubFabSize, HubSemanticColor } from '../../models/button.types';
 
 /**
@@ -69,7 +70,8 @@ import { HubFabPosition, HubFabSize, HubSemanticColor } from '../../models/butto
 	encapsulation: ViewEncapsulation.None
 })
 export class HubFabComponent implements OnInit {
-	color = input<HubSemanticColor>('primary');
+	/** Accent. Defaults to the application's `provideHubButtons({ color })`, or `primary`. */
+	color = input<HubSemanticColor>(inject(HUB_BUTTONS_CONFIG).color);
 	size = input<HubFabSize>('standard');
 	/**
 	 * Renders the pill variant with a projected label.

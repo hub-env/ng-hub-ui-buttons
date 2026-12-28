@@ -174,6 +174,24 @@ hub-button,
 
 For actions that should not happen by accident, such as deleting. The button fills while it is pressed and `holdConfirmed` fires only when the hold lasts the whole `holdDuration`; a plain click does nothing, and releasing, leaving the button or losing focus early cancels and empties the fill. It works with the mouse, touch and the keyboard (hold Space or Enter). `holdLabel` is read as the button's description, and the progress is announced once per quarter, not every frame. Under `prefers-reduced-motion` the fill does not animate but the wait still applies. Style it with `--hub-button-hold-fill` (default `currentColor`) and `--hub-button-hold-fill-opacity` (default `0.3`). Inside a `hub-button-bar` a hold button cannot be held from the `⋮` menu, so its entry is drawn disabled.
 
+#### Application-wide default colour
+
+`hubButton` / `<hub-button>`, `<hub-fab>` and `<hub-speed-dial>` use `primary` when they carry no `color`. `provideHubButtons` changes that once:
+
+```ts
+import { provideHubButtons } from 'ng-hub-ui-buttons';
+
+bootstrapApplication(App, {
+	providers: [provideHubButtons({ color: 'dark' })]
+});
+```
+
+- A `color` written on a button always wins. Without configuration the default stays `primary`.
+- It takes what `color` takes: a built-in accent, one your app registers, or a literal colour (`#0f766e`, `var(--brand)`).
+- It applies to every variant (`solid`, `outline`, `soft`, `ghost`, `link`), not only to filled buttons.
+- It also works in a route's `providers`, for one area of the application. Each button reads it when it is created.
+- `hub-actions-cell` actions and the ⋮ trigger of `hub-button-bar` stay `neutral`.
+
 ### `HubFabComponent` — `<hub-fab>`
 
 | Input              | Type                                                                                                                        | Default      | Description                                                                                                    |

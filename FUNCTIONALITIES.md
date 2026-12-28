@@ -18,6 +18,7 @@ The package ships four families: the in-flow button (`hub-button` / `[hubButton]
 | **Colour**        | Semantic accent (`color`), from the nine built-ins (`primary` … `dark`)                  |       ✅        |
 |                   | Custom accent registered by the consumer (open set)                                      |       ✅        |
 |                   | Literal colour (`#hex`, `rgb()`, `oklch()`, CSS named colour)                            |       ❌        |
+|                   | Application-wide default colour (`provideHubButtons`), also for FAB and speed dial       |       ❌        |
 | **Sizing**        | Size scale (`sm` / `md` / `lg` / `xl`)                                                   |       ❌        |
 | **State**         | `loading` — spinner plus `aria-busy`, native `disabled`, out of the tab order            |       ✅        |
 |                   | Swappable spinner glyph (`--hub-button-spinner`)                                         |       ✅        |

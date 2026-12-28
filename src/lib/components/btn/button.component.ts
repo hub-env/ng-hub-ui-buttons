@@ -10,6 +10,7 @@ import {
 	signal
 } from '@angular/core';
 import { resolveHubAccent } from 'ng-hub-ui-utils';
+import { HUB_BUTTONS_CONFIG } from '../../buttons-config';
 import { HubBtnSize, HubBtnVariant, HubSemanticColor } from '../../models/button.types';
 
 let holdAnnouncer: HTMLElement | undefined;
@@ -106,8 +107,8 @@ export class HubButtonComponent {
 	/** Visual style of the button. */
 	variant = input<HubBtnVariant>('solid');
 
-	/** Semantic color token. */
-	color = input<HubSemanticColor>('primary');
+	/** Accent. Defaults to the application's `provideHubButtons({ color })`, or `primary`. */
+	color = input<HubSemanticColor>(inject(HUB_BUTTONS_CONFIG).color);
 
 	/** Size token. */
 	size = input<HubBtnSize>('md');

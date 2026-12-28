@@ -5,6 +5,9 @@
 // Types
 export * from './lib/models/button.types';
 
+// Configuration
+export * from './lib/buttons-config';
+
 // Tokens
 export * from './lib/tokens/dropdown.token';
 

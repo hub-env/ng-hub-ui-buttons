@@ -1,5 +1,13 @@
 # ng-hub-ui-buttons Changelog
 
+## [22.21.0] - 2026-12-28
+
+No breaking changes.
+
+### Added
+
+- **Application-wide default colour.** `provideHubButtons({ color })` sets the accent that `hubButton` / `hub-button`, `hub-fab` and `hub-speed-dial` use when they carry no `color`. A `color` on the button still wins, and without the provider the default stays `primary`. It applies to every variant. Also exported: `HUB_BUTTONS_CONFIG`, `HUB_BUTTONS_DEFAULTS` and the `HubButtonsConfig` type.
+
 ## [22.20.1] - 2026-12-27
 
 No breaking changes.

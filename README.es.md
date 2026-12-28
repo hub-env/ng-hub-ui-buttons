@@ -181,6 +181,24 @@ hub-button,
 
 Para acciones que no deben ocurrir por accidente, como borrar. El botón se rellena mientras se pulsa y `holdConfirmed` se emite solo cuando la pulsación dura todo el `holdDuration`; un clic simple no hace nada, y soltar, salir del botón o perder el foco antes cancela y vacía el relleno. Funciona con ratón, táctil y teclado (mantener Espacio o Enter). `holdLabel` se lee como descripción del botón, y el progreso se anuncia una vez por cuarto, no en cada fotograma. Con `prefers-reduced-motion` el relleno no se anima, pero la espera se mantiene. Se personaliza con `--hub-button-hold-fill` (por defecto `currentColor`) y `--hub-button-hold-fill-opacity` (por defecto `0.3`). Dentro de un `hub-button-bar` un botón de este tipo no se puede mantener desde el menú `⋮`, así que su entrada aparece deshabilitada.
 
+#### Color por defecto para toda la aplicación
+
+`hubButton` / `<hub-button>`, `<hub-fab>` y `<hub-speed-dial>` usan `primary` cuando no llevan `color`. `provideHubButtons` cambia ese valor una sola vez:
+
+```ts
+import { provideHubButtons } from 'ng-hub-ui-buttons';
+
+bootstrapApplication(App, {
+	providers: [provideHubButtons({ color: 'dark' })]
+});
+```
+
+- El `color` escrito en un botón siempre gana. Sin configuración, el valor sigue siendo `primary`.
+- Admite lo mismo que `color`: un acento incluido, uno registrado por la aplicación o un color literal (`#0f766e`, `var(--brand)`).
+- Se aplica a todas las variantes (`solid`, `outline`, `soft`, `ghost`, `link`), no solo a los botones rellenos.
+- También se puede usar en los `providers` de una ruta para una zona de la aplicación. Cada botón lee el valor al crearse.
+- Las acciones de `hub-actions-cell` y el disparador ⋮ de `hub-button-bar` siguen en `neutral`.
+
 ### `HubFabComponent` — `<hub-fab>`
 
 | Input              | Tipo                                                                                                                        | Por defecto  | Descripción                                                                                                                   |

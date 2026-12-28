@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { resolveHubAccent } from 'ng-hub-ui-utils';
 import { fromEvent } from 'rxjs';
 import { filter } from 'rxjs/operators';
+import { HUB_BUTTONS_CONFIG } from '../../buttons-config';
 import { HubFabPosition, HubFabSize, HubSemanticColor } from '../../models/button.types';
 
 /**
@@ -30,7 +31,8 @@ import { HubFabPosition, HubFabSize, HubSemanticColor } from '../../models/butto
 	}
 })
 export class HubSpeedDialComponent {
-	color = input<HubSemanticColor>('primary');
+	/** Accent. Defaults to the application's `provideHubButtons({ color })`, or `primary`. */
+	color = input<HubSemanticColor>(inject(HUB_BUTTONS_CONFIG).color);
 	size = input<HubFabSize>('standard');
 	position = input<HubFabPosition>('bottom-end');
 	direction = input<'up' | 'down' | 'left' | 'right'>('up');
